@@ -3,23 +3,55 @@ Quotation Doc Events — kayan_systemair
 ======================================
 Hooks into the standard ERPNext Quotation DocType to:
 1. Apply quotation-level defaults to all SA items rows
-2. Run the 16-step pricing engine on every SA item row
-3. Compute total CIF (EUR), grand total (EUR), and effective margin %
-4. Compute accessory total_price_eur values
-5. Fold linked-accessory costs into each fan's pricing chain
+2. Compute accessory total_price_eur values
+3. Sum the SA item rows into the quotation totals
+4. Mirror the rows into the standard items table and refresh ERPNext's totals
+
+SA item rows are priced by hand (Rate and Amount come from the user's Excel
+sheet or are typed in). Nothing on a row is calculated: the 16-step pricing
+engine (pricing_engine.py) is no longer run on save.
 """
 
 import frappe
 from frappe import _
 from frappe.utils import flt
+from erpnext.controllers.taxes_and_totals import calculate_taxes_and_totals
 from erpnext.selling.doctype.quotation.quotation import Quotation
 
-from kayan_systemair.kayan_systemair.doctype.systemair_quotation_item.pricing_engine import (
-    compute_pricing,
+from kayan_systemair.kayan_systemair.doctype.systemair_quotation_item.pricing_engine import (  # noqa: F401
+    compute_pricing,  # kept importable; no longer run on save
 )
 
 
+class SystemAirTaxesAndTotals(calculate_taxes_and_totals):
+    """
+    ERPNext's totals, with each row's amount kept as entered.
+
+    ERPNext rounds rate to currency precision and recomputes amount as
+    rate x qty, so an amount of 100 over qty 3 would come back as 99.99 and the
+    document total would drift from the SystemAir grand total.
+    """
+
+    def calculate_item_values(self):
+        # Same early return as ERPNext's: on the pass after a document-level
+        # discount, net_amount already carries the discount.
+        if self.doc.flags.is_consolidated or self.discount_amount_applied:
+            return
+
+        amounts = [flt(item.amount) for item in self.doc.items]
+        super().calculate_item_values()
+        for item, amount in zip(self.doc.items, amounts):
+            item.amount = item.net_amount = amount
+            self._set_in_company_currency(item, ["amount", "net_amount"])
+
+
 class CustomQuotation(Quotation):
+    def calculate_taxes_and_totals(self):
+        if self.get("is_systemair_quotation"):
+            SystemAirTaxesAndTotals(self)
+        else:
+            super().calculate_taxes_and_totals()
+
     def _validate_links(self):
         # SA quotations sync a display-only items table whose item_codes and UOMs
         # may not exist as ERPNext records. Skip link validation entirely for them.
@@ -104,11 +136,13 @@ def before_save(doc, method=None):
     doc.currency = "EUR"
     _ensure_eur_egp_rate(doc)
     doc.conversion_rate = flt(doc.get("sa_eur_egp_rate") or 1.0)
-    _apply_defaults_to_items(doc)
+    # SA item rows carry Rate and Amount exactly as entered or imported from
+    # the Excel sheet. The pricing engine and the row defaults it relied on
+    # (_apply_defaults_to_items, _compute_all_item_pricing) are not run.
     _compute_accessory_totals(doc)
-    _compute_all_item_pricing(doc)
     _compute_quotation_totals(doc)
     _sync_to_standard_items(doc)
+    _refresh_standard_totals(doc)
 
 
 def on_submit(doc, method=None):
@@ -287,7 +321,7 @@ def _compute_quotation_totals(doc):
     - sa_total_basic_eur    : Σ basic_ex_price (EUR)
     - sa_total_cif_eur      : Σ cif (EUR)
     - sa_total_ddp_eur      : Σ ddp_cost (EUR)
-    - sa_grand_total_eur    : Σ total_price_eur + unlinked-accessory totals
+    - sa_grand_total_eur    : Σ amount (as entered) + unlinked-accessory totals
     - sa_grand_total_egp_info: grand_total_eur × rate (when rate ≠ 1)
     """
     total_basic_eur = 0.0
@@ -299,7 +333,7 @@ def _compute_quotation_totals(doc):
         total_basic_eur += flt(row.get("basic_ex_price"))
         total_cif_eur   += flt(row.get("cif"))
         total_ddp_eur   += flt(row.get("ddp_cost"))
-        grand_total_eur += flt(row.get("total_price_eur"))
+        grand_total_eur += flt(row.get("amount"))
 
     for row in (doc.get("sa_accessories") or []):
         # Linked accessories are already in the fan totals — skip
@@ -315,17 +349,41 @@ def _compute_quotation_totals(doc):
     doc.sa_grand_total_egp_info = flt(grand_total_eur * rate, 2) if rate != 1.0 else 0.0
 
 
+def _refresh_standard_totals(doc):
+    """
+    Recalculate ERPNext's own totals from the rows just synced.
+
+    This hook runs after the controller's validate(), which has already
+    totalled the items table as it was BEFORE the sync -- the previous save's
+    rows, or on a first save the browser's single placeholder row.
+    """
+    if not doc.get("items"):
+        return
+    doc.calculate_taxes_and_totals()
+    doc.set_payment_schedule()
+    doc.set_total_in_words()
+
+
+def _split_amount(amount, qty):
+    """Return (qty, rate, amount) with amount untouched and rate = amount / qty."""
+    qty = flt(qty) or 1.0
+    amount = flt(amount)
+    return qty, amount / qty, amount
+
+
 def _sync_to_standard_items(doc):
     """
     Sync sa_items (and unlinked sa_accessories) into the standard ERPNext items table.
 
     Rules:
     - Linked accessories are NOT added as separate rows; their cost is already
-      folded into the fan's unit_price_eur via the accessory_extra pricing chain.
+      taken to be inside the fan's hand-entered Amount.
     - The fan row's item_name is extended with the linked accessory names so the
       print format shows "Fan Model + Accessory 1 + Accessory 2" on one line.
-    - amount is set explicitly (rate × qty) because calculate_taxes_and_totals
-      may have already run before this hook, leaving amount = 0 if not set here.
+    - amount is the SA row's amount exactly, and rate = amount / qty, so the
+      ERPNext total equals the SystemAir total even when qty was changed
+      without updating Amount. Unlinked accessories follow the same rule with
+      their discounted line total.
     """
     doc.set("items", [])
 
@@ -349,7 +407,7 @@ def _sync_to_standard_items(doc):
 
     skipped = []
 
-    # Fan rows — linked-accessory cost already included in unit_price_eur
+    # Fan rows — a linked accessory's cost is already inside the fan's Amount
     for row in (doc.get("sa_items") or []):
         item_code = row.get("item_code")
         if not item_code:
@@ -369,8 +427,7 @@ def _sync_to_standard_items(doc):
         accs = linked_acc_names.get(sn, [])
         display_name = (base_name + " + " + " + ".join(accs)) if accs else base_name
 
-        qty  = flt(row.get("qty")) or 1
-        rate = flt(row.get("unit_price_eur"))
+        qty, rate, amount = _split_amount(row.get("amount"), row.get("qty"))
 
         doc.append("items", {
             "item_code":        item_code,
@@ -381,7 +438,7 @@ def _sync_to_standard_items(doc):
             "conversion_factor": 1.0,
             "price_list_rate":  rate,
             "rate":             rate,
-            "amount":           flt(rate * qty, 2),
+            "amount":           amount,
             "ordered_qty":      0,
         })
 
@@ -399,8 +456,7 @@ def _sync_to_standard_items(doc):
             continue
 
         acc_name = (acc.get("accessory_name") or item_code).strip()
-        qty  = flt(acc.get("qty")) or 1
-        rate = flt(acc.get("unit_price_eur"))
+        qty, rate, amount = _split_amount(acc.get("total_price_eur"), acc.get("qty"))
 
         doc.append("items", {
             "item_code":        item_code,
@@ -411,7 +467,7 @@ def _sync_to_standard_items(doc):
             "conversion_factor": 1.0,
             "price_list_rate":  rate,
             "rate":             rate,
-            "amount":           flt(rate * qty, 2),
+            "amount":           amount,
             "ordered_qty":      0,
         })
 

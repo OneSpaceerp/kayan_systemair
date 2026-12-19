@@ -340,7 +340,8 @@
   "insert_after": "sa_totals_col_1",
   "module": "Kayan Systemair",
   "translatable": 0,
-  "description": "Computed from the rows. Type a target here and the per-row Margin % (MG) is worked back from it."
+  "read_only": 1,
+  "description": "Sum of the SystemAir item Amounts plus unlinked accessories."
  },
  {
   "doctype": "Custom Field",

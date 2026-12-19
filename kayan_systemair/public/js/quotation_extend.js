@@ -6,9 +6,9 @@
  *
  * Features:
  *  - Toggle SA sections on/off based on is_systemair_quotation flag
- *  - Debounced per-row recalculation (preview only; server recalculates on save)
- *  - Two-pass shipping allocation: Percent of Basic (default) or Lump Sum
- *  - Issue 4: linked-accessory costs folded into fan pricing chain
+ *  - SystemAir Items rows are priced by hand: Rate and Amount are typed in or
+ *    imported from the Excel sheet. No row value is calculated (the old
+ *    client-side pricing chain and margin back-solve were removed).
  *  - Header-level defaults propagation
  *  - Article number → auto-fill item, prices, fan_type, origin, smoke_rating
  *  - Issue 2: multiple items per article_no → selection dialog
@@ -73,9 +73,9 @@
                         row.item_name = first.item_name || first.item_code;
                         row.uom = 'Nos';
                         row.qty = flt(first.qty) || 1;
-                        row.rate = flt(first.unit_price_eur) || 0;
+                        row.rate = flt(first.rate) || 0;
                         row.price_list_rate = row.rate;
-                        row.amount = flt(row.rate * row.qty, 2);
+                        row.amount = flt(first.amount) || 0;
                         row.conversion_factor = 1;
                         row.ordered_qty = 0;
                     }
@@ -97,7 +97,6 @@
         sa_eur_egp_rate:          function(frm) { recalculate_all_rows(frm); },
         sa_default_discount:      function(frm) { apply_defaults_and_recalculate(frm); },
         sa_default_customs:       function(frm) { apply_defaults_and_recalculate(frm); },
-        sa_grand_total_eur:       function(frm) { back_solve_margin(frm); },
         sa_additional_discount:   function(frm) { apply_defaults_and_recalculate(frm); },
         sa_shipping_rate:         function(frm) { recalculate_all_rows(frm); },
         sa_shipping_mode:         function(frm) {
@@ -127,24 +126,11 @@
             fetch_item_prices(frm, cdt, cdn, row.item_code);
         },
 
-        sa_sn: function(frm) {
-            recalculate_all_rows(frm);
-        },
-
-        // Per-row field changes → debounced recalculate
-        ex_price:            function(frm, cdt, cdn) { debounced_recalc(frm, cdt, cdn); },
-        qty:                 function(frm, cdt, cdn) { debounced_recalc(frm, cdt, cdn); },
-        supplier_discount:   function(frm, cdt, cdn) { debounced_recalc(frm, cdt, cdn); },
-        additional_discount: function(frm, cdt, cdn) { debounced_recalc(frm, cdt, cdn); },
-        customs_rate:        function(frm, cdt, cdn) { debounced_recalc(frm, cdt, cdn); },
-        margin_percent:      function(frm, cdt, cdn) {
-            debounced_recalc(frm, cdt, cdn);
-            update_margin_color_row(frm, cdt, cdn);
-        },
-
-        form_render: function(frm, cdt, cdn) {
-            update_margin_color_row(frm, cdt, cdn);
-        },
+        // Rate and Amount are entered as-is; only the quotation totals
+        // (a plain sum of Amount) follow a change. Nothing on the row is
+        // recalculated.
+        amount:        function(frm) { update_quotation_totals(frm); },
+        sa_items_remove: function(frm) { update_quotation_totals(frm); },
     });
 
     // ------------------------------------------------------------------
@@ -351,16 +337,6 @@
             Object.keys(data).forEach(function(key) {
                 row[key] = data[key];
             });
-            if (fieldname === 'sa_items') {
-                // Header defaults fill only what the sheet left out, so an
-                // explicit discount/margin/customs column always wins.
-                if (data.supplier_discount === undefined && flt(frm.doc.sa_default_discount) > 0)
-                    row.supplier_discount = flt(frm.doc.sa_default_discount);
-                if (data.additional_discount === undefined && flt(frm.doc.sa_additional_discount) > 0)
-                    row.additional_discount = flt(frm.doc.sa_additional_discount);
-                if (data.customs_rate === undefined && flt(frm.doc.sa_default_customs) > 0)
-                    row.customs_rate = flt(frm.doc.sa_default_customs);
-            }
         });
 
         frm.refresh_field(fieldname);
@@ -434,14 +410,11 @@
             frappe.new_doc('SystemAir Fan Item');
         }, __('SystemAir'));
 
-        frm.add_custom_button(__('Refresh Prices'), function() {
-            refresh_all_prices(frm);
-        }, __('SystemAir'));
     }
 
     // ------------------------------------------------------------------
     // Article number → look up item + fill prices, fan_type, origin,
-    //                   smoke_rating, ex_price (§2 auto-fill)
+    //                   smoke_rating (§2 auto-fill; no prices)
     // Handles single-item and multi-item (Issue 2) responses.
     // ------------------------------------------------------------------
     function lookup_by_article_no(frm, cdt, cdn, article_no) {
@@ -489,8 +462,6 @@
     function _fill_item_details(frm, cdt, cdn, d) {
         frappe.model.set_value(cdt, cdn, 'item_code',          d.item_code);
         frappe.model.set_value(cdt, cdn, 'item_name',          d.item_name);
-        frappe.model.set_value(cdt, cdn, 'germany_list_price',  flt(d.germany_list_price));
-        frappe.model.set_value(cdt, cdn, 'malaysia_list_price', flt(d.malaysia_list_price));
 
         var row = frappe.get_doc(cdt, cdn);
 
@@ -506,40 +477,24 @@
             var ms = _map_temperature_to_smoke(d.temperature_rate || '');
             if (ms) frappe.model.set_value(cdt, cdn, 'smoke_rating', ms);
         }
-
-        if (!flt(row.ex_price)) {
-            var ex = flt(d.malaysia_list_price) || flt(d.germany_list_price);
-            if (ex) frappe.model.set_value(cdt, cdn, 'ex_price', ex);
-        }
-        debounced_recalc(frm, cdt, cdn);
     }
 
     // ------------------------------------------------------------------
-    // item_code change → fetch prices + back-fill article_no + attributes
+    // item_code change → back-fill description + attributes (no prices:
+    // Rate and Amount are entered by hand)
     // ------------------------------------------------------------------
     function fetch_item_prices(frm, cdt, cdn, item_code) {
-        frappe.call({
-            method: 'kayan_systemair.api.get_item_prices',
-            args: { item_code: item_code },
-            callback: function(r) {
-                if (!r.message) return;
-                frappe.model.set_value(cdt, cdn, 'germany_list_price', flt(r.message.germany));
-                frappe.model.set_value(cdt, cdn, 'malaysia_list_price', flt(r.message.malaysia));
-
-                var row = frappe.get_doc(cdt, cdn);
-                if (!flt(row.ex_price)) {
-                    var ex = flt(r.message.malaysia) || flt(r.message.germany);
-                    if (ex) frappe.model.set_value(cdt, cdn, 'ex_price', ex);
-                }
-
+        (function() {
                 frappe.db.get_value('Item', item_code,
                     ['item_name', 'sa_article_no', 'sa_type_of_fan', 'sa_primary_factory', 'sa_temperature_rate'],
                     function(res) {
                         if (!res) return;
-                        if (res.item_name) {
+                        var cur = frappe.get_doc(cdt, cdn);
+                        // Model Description is the user's (often from the
+                        // Excel sheet); only fill it when it is empty.
+                        if (res.item_name && !cur.item_name) {
                             frappe.model.set_value(cdt, cdn, 'item_name', res.item_name);
                         }
-                        var cur = frappe.get_doc(cdt, cdn);
                         if (res.sa_article_no && !cur.sa_article_no) {
                             frappe.model.set_value(cdt, cdn, 'sa_article_no', res.sa_article_no);
                         }
@@ -557,10 +512,7 @@
                         }
                     }
                 );
-
-                debounced_recalc(frm, cdt, cdn);
-            }
-        });
+        })();
     }
 
     // ------------------------------------------------------------------
@@ -634,238 +586,31 @@
     }
 
     // ------------------------------------------------------------------
-    // Issue 4: sum linked-accessory costs for a given fan SN
-    // ------------------------------------------------------------------
-    function get_accessory_extra_for_sn(frm, sn) {
-        if (!sn) return 0;
-        var total = 0;
-        (frm.doc.sa_accessories || []).forEach(function(acc) {
-            if ((acc.linked_fan_sn || '') === sn) {
-                var disc = flt(acc.supplier_discount) || 0;
-                total += flt(acc.qty) * flt(acc.unit_price_eur) * (1 - disc / 100);
-            }
-        });
-        return total;
-    }
-
-    // ------------------------------------------------------------------
-    // Refresh prices for ALL rows
-    // ------------------------------------------------------------------
-    function refresh_all_prices(frm) {
-        (frm.doc.sa_items || []).forEach(function(row) {
-            if (row.item_code) {
-                fetch_item_prices(frm, row.doctype, row.name, row.item_code);
-            }
-        });
-        frappe.show_alert({ message: __('Prices refreshed'), indicator: 'green' });
-    }
-
-    // ------------------------------------------------------------------
     // Apply quotation-level defaults to all rows then recalculate
     // ------------------------------------------------------------------
     function apply_defaults_and_recalculate(frm) {
-        var rows = frm.doc.sa_items || [];
-        rows.forEach(function(row) {
-            if (flt(frm.doc.sa_default_discount) > 0) {
-                frappe.model.set_value(row.doctype, row.name, 'supplier_discount',
-                    flt(frm.doc.sa_default_discount));
-            }
-            if (flt(frm.doc.sa_default_customs) > 0) {
-                frappe.model.set_value(row.doctype, row.name, 'customs_rate',
-                    flt(frm.doc.sa_default_customs));
-            }
-        });
+        // SA item rows are priced by hand, so header defaults no longer
+        // write into the rows. Only the totals are refreshed.
         recalculate_all_rows(frm);
     }
 
     // ------------------------------------------------------------------
-    // Two-pass shipping allocation + per-row calculation
-    //
-    // Percent of Basic: shipping_i = basic_i × rate / 100
-    // Lump Sum:         shipping_i = basic_i × total_shipping / Σbasic
-    //   → requires all basics (including accessory extras) first
+    // SA item rows are not recalculated any more: Rate and Amount are
+    // entered or imported as-is. These names stay because the accessory
+    // and header handlers call them; they only refresh the totals now.
     // ------------------------------------------------------------------
     function recalculate_all_rows(frm) {
-        var rows = frm.doc.sa_items || [];
-        var mode = frm.doc.sa_shipping_mode || 'Percent of Basic';
-        var allocations = {};
-
-        if (mode === 'Lump Sum') {
-            var total_basic = 0;
-            var basics = {};
-            var total_shipping = flt(frm.doc.sa_total_shipping_eur) || 0;
-
-            rows.forEach(function(row) {
-                var ex = flt(row.ex_price);
-                if (!ex) { basics[row.name] = 0; return; }
-                var acc_extra = get_accessory_extra_for_sn(frm, row.sa_sn || '');
-                var b = flt(ex * (flt(row.qty) || 1) * (1 - flt(row.supplier_discount) / 100) + acc_extra);
-                basics[row.name] = b;
-                total_basic += b;
-            });
-
-            rows.forEach(function(row) {
-                allocations[row.name] = total_basic > 0
-                    ? flt(basics[row.name] * total_shipping / total_basic, 4)
-                    : 0;
-            });
-        }
-
-        rows.forEach(function(row) {
-            if (flt(row.ex_price) > 0) {
-                calculate_row(frm, row.doctype, row.name,
-                    mode === 'Lump Sum' ? allocations[row.name] : null);
-            }
-        });
-    }
-
-    // ------------------------------------------------------------------
-    // Debounce helper per row
-    // In Lump Sum mode, recalculate all rows (shipping is interdependent)
-    // ------------------------------------------------------------------
-    var _debounce_timers = {};
-    function debounced_recalc(frm, cdt, cdn) {
-        var key = cdn;
-        if (_debounce_timers[key]) clearTimeout(_debounce_timers[key]);
-        _debounce_timers[key] = setTimeout(function() {
-            var mode = frm.doc.sa_shipping_mode || 'Percent of Basic';
-            if (mode === 'Lump Sum') {
-                recalculate_all_rows(frm);
-            } else {
-                calculate_row(frm, cdt, cdn, null);
-            }
-            delete _debounce_timers[key];
-        }, 350);
-    }
-
-    // ------------------------------------------------------------------
-    // Client-side pricing chain (mirrors pricing_engine.py)
-    //   allocated_shipping: pre-computed EUR value (lump-sum mode)
-    //                       or null (percent mode → compute from rate)
-    // Issue 4: adds linked-accessory extra to basic_ex before the chain
-    // ------------------------------------------------------------------
-    function calculate_row(frm, cdt, cdn, allocated_shipping) {
-        var row = frappe.get_doc(cdt, cdn);
-        if (!row) return;
-
-        var ex_price = flt(row.ex_price);
-        if (!ex_price || ex_price <= 0) return;
-
-        var qty              = flt(row.qty) || 1;
-        var supplier_disc    = flt(row.supplier_discount);
-        var additional_disc  = flt(row.additional_discount);
-        var customs_rate     = flt(row.customs_rate);
-        // Margin is the row's own. There is no quotation-level default:
-        // SystemAir Price Config seeds a row that has none, server-side.
-        var margin_percent   = flt(row.margin_percent);
-        var shipping_rate    = flt(frm.doc.sa_shipping_rate) || 12;
-
-        var cf = (frappe.boot.systemair_config && frappe.boot.systemair_config.combined_cost_factor)
-                 ? flt(frappe.boot.systemair_config.combined_cost_factor) : 1.1235;
-        var vat_rate = (frappe.boot.systemair_config && frappe.boot.systemair_config.vat_rate)
-                       ? flt(frappe.boot.systemair_config.vat_rate) : 14;
-
-        // Issue 4 — linked accessory extra added to basic
-        var acc_extra = get_accessory_extra_for_sn(frm, row.sa_sn || '');
-        frappe.model.set_value(cdt, cdn, 'accessories_cost_eur', flt(acc_extra, 2));
-
-        // Step 4 — Basic EX (fan cost + linked accessories)
-        var basic_ex = flt(ex_price * qty * (1 - supplier_disc / 100) + acc_extra, 4);
-        // Step 6 — Final EX
-        var final_ex = flt(basic_ex * (1 - additional_disc / 100), 4);
-        // Step 7 — Shipping
-        var shipping;
-        if (allocated_shipping !== null && allocated_shipping !== undefined) {
-            shipping = flt(allocated_shipping, 4);
-        } else {
-            shipping = flt(basic_ex * (shipping_rate / 100), 4);
-        }
-        // Step 8 — CIF
-        var cif = flt(final_ex + shipping, 4);
-        // Steps 11-13
-        var vat_mult     = flt(1 + vat_rate / 100, 6);
-        var customs_mult = flt(1 + customs_rate / 100, 6);
-        var ddp          = flt(cif * cf * vat_mult * customs_mult, 2);
-        // Steps 14-16
-        var margin_mult  = flt(1 + margin_percent / 100, 6);
-        var total_eur    = flt(cif * cf * margin_mult * vat_mult * customs_mult, 2);
-        var unit_eur     = flt(total_eur / qty, 2);
-
-        frappe.model.set_value(cdt, cdn, 'basic_ex_price',  flt(basic_ex, 2));
-        frappe.model.set_value(cdt, cdn, 'shipping_cost',   flt(shipping, 2));
-        frappe.model.set_value(cdt, cdn, 'final_ex_price',  flt(final_ex, 2));
-        frappe.model.set_value(cdt, cdn, 'cif',             flt(cif, 2));
-        frappe.model.set_value(cdt, cdn, 'ddp_cost',        ddp);
-        frappe.model.set_value(cdt, cdn, 'unit_price_eur',  unit_eur);
-        frappe.model.set_value(cdt, cdn, 'total_price_eur', total_eur);
-        frappe.model.set_value(cdt, cdn, 'rate',            unit_eur);
-        frappe.model.set_value(cdt, cdn, 'amount',          total_eur);
-
         update_quotation_totals(frm);
-        update_margin_color_row(frm, cdt, cdn);
+    }
+
+    function debounced_recalc(frm) {
+        update_quotation_totals(frm);
     }
 
     // ------------------------------------------------------------------
     // Update quotation-level totals
     // Issue 4: only UNLINKED accessories contribute to grand total
     // ------------------------------------------------------------------
-    // ------------------------------------------------------------------
-    // Grand Total (EUR) typed by hand -> per-row Margin % (MG)
-    // ------------------------------------------------------------------
-    var _solving_margin = false;
-
-    function back_solve_margin(frm) {
-        if (!frm.doc.is_systemair_quotation || _solving_margin) return;
-
-        var target = flt(frm.doc.sa_grand_total_eur);
-        if (target <= 0) return;
-
-        // Unlinked accessories sit in the grand total but carry no margin, so
-        // only the fan portion is solved for.
-        var acc_total = 0;
-        (frm.doc.sa_accessories || []).forEach(function(row) {
-            if (!(row.linked_fan_sn || '').trim()) acc_total += flt(row.total_price_eur);
-        });
-
-        var total_ddp = 0;
-        (frm.doc.sa_items || []).forEach(function(row) {
-            total_ddp += flt(row.ddp_cost);
-        });
-
-        if (total_ddp <= 0) {
-            frappe.msgprint({
-                title: __('Cannot Derive Margin'),
-                indicator: 'orange',
-                message: __('The rows need a cost before a margin can be worked back from the grand total.')
-            });
-            return;
-        }
-
-        // total_price = ddp x (1 + margin/100), so the uniform margin that
-        // lands on the target is (target / total_ddp - 1) x 100.
-        var margin = flt(((target - acc_total) / total_ddp - 1.0) * 100.0, 2);
-
-        _solving_margin = true;
-        try {
-            // Assign directly: set_value per row would fire the margin_percent
-            // handler hundreds of times on a large quotation.
-            (frm.doc.sa_items || []).forEach(function(row) {
-                row.margin_percent = margin;
-            });
-            frm.refresh_field('sa_items');
-            recalculate_all_rows(frm);
-            apply_margin_colors(frm);
-        } finally {
-            _solving_margin = false;
-        }
-
-        frappe.show_alert({
-            message: __('Margin % (MG) set to {0}% on {1} row(s).',
-                [margin, (frm.doc.sa_items || []).length]),
-            indicator: margin < 0 ? 'red' : 'green'
-        });
-    }
-
     function update_quotation_totals(frm) {
         if (!frm.doc.is_systemair_quotation) return;
 
@@ -875,7 +620,7 @@
             total_basic  += flt(row.basic_ex_price);
             total_cif    += flt(row.cif);
             total_ddp    += flt(row.ddp_cost);
-            grand_total  += flt(row.total_price_eur);
+            grand_total  += flt(row.amount);
         });
 
         // Linked accessories are already in fan totals — skip them here
