@@ -197,12 +197,18 @@ BLANK_ROW_LIMIT = 15
 # Headers used by the Kayan COST workbook that do not match a field label or
 # fieldname. Keys are folded the same way headers are (letters + digits).
 SA_HEADER_ALIASES = {
-    # COST carries both "SN" (F-01, the tag) and "Fan Ref. (SN)" (FAF-...).
-    # The latter matches sa_sn by label; the tag belongs in location, whose
-    # own "Location" column in that workbook is blank.
-    "sn": "location",
+    # Kayan's quotation sheet calls the fan reference (F-01) just "SN"; it is
+    # the grid's first column, "Fan Ref. (SN)".
+    "sn": "sa_sn",
     "flowls": "airflow_ls",
     "esppa": "esp_pa",
+    # Same sheet: "Model" is the full model string (Model Description) and the
+    # prices are carried as given, never recalculated.
+    "model": "item_name",
+    "unitprice": "rate",
+    "unitpriceeur": "rate",
+    "totalprice": "amount",
+    "totalpriceeur": "amount",
 }
 
 # Columns deliberately left out rather than reported as unmatched.
@@ -381,8 +387,8 @@ def import_sa_rows(file_url, table, create_missing_items=1):
     as-is.
 
     Rows are returned rather than written: the quotation is usually still
-    unsaved when the user imports, so the client appends them and reruns the
-    pricing engine.
+    unsaved when the user imports, so the client appends them. Rate and
+    Amount are kept exactly as the sheet has them.
     """
     if not frappe.has_permission("Quotation", "write"):
         frappe.throw(_("Not permitted to import Quotation rows."), frappe.PermissionError)
@@ -425,6 +431,19 @@ def import_sa_rows(file_url, table, create_missing_items=1):
             df = _resolve(cell)
             if df is not None:
                 mapping[col] = df
+        # A field's own label or fieldname beats an alias for it, whatever the
+        # column order: with both "Fan Ref. (SN)" and "SN" in the sheet only
+        # the first feeds sa_sn, and "SN" is reported as ignored.
+        direct = {
+            df.fieldname
+            for col, df in mapping.items()
+            if _normalize_header(raw[col]) in by_header
+        }
+        mapping = {
+            col: df
+            for col, df in mapping.items()
+            if df.fieldname not in direct or _normalize_header(raw[col]) in by_header
+        }
         if len(mapping) > best:
             header_idx, header_map, best = idx, mapping, len(mapping)
 
@@ -593,10 +612,10 @@ def download_sa_table(table, quotation=None):
     Download an SA child table as .xlsx, or an empty template when there is
     nothing to export.
 
-    Columns are exactly the fields import_sa_rows accepts -- non-layout and
-    not read-only -- so a downloaded file can be filled in and uploaded
-    straight back without reshaping it. Read-only columns are excluded on
-    purpose: the pricing engine owns them and the importer ignores them.
+    Columns are the visible fields import_sa_rows accepts -- non-layout,
+    not hidden and not read-only -- in grid order, so a downloaded file can be
+    filled in and uploaded straight back without reshaping it. For SystemAir
+    Items that is the 13-column Excel layout ending in Qty, Rate, Amount.
     """
     child_doctype = SA_IMPORT_TABLES.get(table)
     if not child_doctype:
@@ -606,7 +625,7 @@ def download_sa_table(table, quotation=None):
     fields = [
         df
         for df in meta.fields
-        if df.fieldtype not in _LAYOUT_FIELDTYPES and not df.read_only
+        if df.fieldtype not in _LAYOUT_FIELDTYPES and not df.read_only and not df.hidden
     ]
 
     rows = []

@@ -1,6 +1,6 @@
 {%- set doc = doc -%}
 {%- set company = frappe.get_doc("Company", doc.company) if doc.company else None -%}
-{%- set config = frappe.get_single("SystemAir Price Config") -%}
+{%- set config = frappe.get_doc("SystemAir Price Config") -%}
 {%- set validity_days = 30 -%}
 {%- set print_internal = doc.get("print_internal") -%}
 
@@ -113,31 +113,32 @@
 
   table.sa-items-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     margin-bottom: 14px;
   }
   table.sa-items-table th {
     background: #1a73e8;
     color: #fff;
-    font-size: 8pt;
+    font-size: 6.5pt;
     font-weight: 600;
-    padding: 6px 7px;
+    padding: 4px 2px;
     text-align: center;
     border: 1px solid #1a73e8;
   }
   table.sa-items-table td {
-    font-size: 8.5pt;
-    padding: 5px 7px;
+    font-size: 6.5pt;
+    padding: 4px 2px;
     border: 1px solid #d0d0d0;
     vertical-align: middle;
+    word-wrap: break-word;
   }
   table.sa-items-table tr:nth-child(even) td {
     background: #f8f9ff;
   }
   table.sa-items-table td.num {
     text-align: right;
-    font-family: 'Courier New', monospace;
-    font-size: 8.5pt;
+    white-space: nowrap;
   }
   table.sa-items-table td.center {
     text-align: center;
@@ -342,7 +343,7 @@
     <p><span class="label">Reference:</span> {{ doc.sa_project_ref }}</p>
     {%- endif -%}
     <p><span class="label">Validity:</span> {{ validity_days }} days from date of quotation</p>
-    <p><span class="label">Currency:</span> Prices in EGP (Egyptian Pound)</p>
+    <p><span class="label">Currency:</span> Prices in EUR (Euro)</p>
   </div>
 </div>
 
@@ -354,33 +355,38 @@
 <table class="sa-items-table">
   <thead>
     <tr>
-      <th style="width:30px;">SN</th>
-      <th>Location / Tag</th>
-      <th>Model</th>
-      <th>Fan Type</th>
-      <th>Speed</th>
-      <th>Smoke</th>
-      <th style="width:65px;">Airflow (l/s)</th>
-      <th style="width:60px;">ESP (Pa)</th>
-      <th style="width:35px;">Qty</th>
-      <th style="width:100px;">Unit Price (EGP)</th>
-      <th style="width:110px;">Total (EGP)</th>
+      <th style="width:6%;">Fan Ref. (SN)</th>
+      <th style="width:8%;">Reference</th>
+      <th style="width:7%;">Origin</th>
+      <th style="width:7%;">Fan Type</th>
+      <th style="width:6%;">Speed</th>
+      <th style="width:7%;">Smoke Rating</th>
+      <th style="width:8%;">Item Code (Model)</th>
+      <th style="width:16%;">Model Description</th>
+      <th style="width:7%;">Airflow</th>
+      <th style="width:6%;">ESP</th>
+      <th style="width:4%;">Qty</th>
+      <th style="width:9%;">Rate (EUR)</th>
+      <th style="width:9%;">Amount (EUR)</th>
     </tr>
   </thead>
   <tbody>
     {%- for row in doc.sa_items -%}
     <tr>
-      <td class="center">{{ row.idx }}</td>
-      <td>{{ row.location or "—" }}</td>
-      <td><strong>{{ row.item_code or row.item_name or "—" }}</strong></td>
+      {#- Quotations from before the Excel layout keep the fan tag in location -#}
+      <td class="center">{{ row.sa_sn or row.location or "—" }}</td>
+      <td class="center">{{ row.reference or "—" }}</td>
+      <td class="center">{{ row.origin or "—" }}</td>
       <td class="center">{{ row.fan_type or "—" }}</td>
       <td class="center">{{ row.speed_type or "—" }}</td>
       <td class="center">{{ row.smoke_rating or "—" }}</td>
-      <td class="num">{{ "%.0f"|format(row.airflow_ls or 0) }}</td>
-      <td class="num">{{ "%.0f"|format(row.esp_pa or 0) }}</td>
+      <td class="center">{{ row.item_code or "—" }}</td>
+      <td>{{ row.item_name or "—" }}</td>
+      <td class="center">{{ row.airflow_ls or "—" }}</td>
+      <td class="center">{{ row.esp_pa or "—" }}</td>
       <td class="center">{{ row.qty | int }}</td>
-      <td class="num">{{ frappe.format(row.unit_price_egp or 0, {"fieldtype": "Currency", "precision": 2}) }}</td>
-      <td class="num"><strong>{{ frappe.format(row.total_price_egp or 0, {"fieldtype": "Currency", "precision": 2}) }}</strong></td>
+      <td class="num">{{ "{:,.2f}".format(row.rate or 0) }}</td>
+      <td class="num"><strong>{{ "{:,.2f}".format(row.amount or 0) }}</strong></td>
     </tr>
     {%- endfor -%}
   </tbody>
@@ -399,7 +405,7 @@
       <th>Description</th>
       <th style="width:50px;">Qty</th>
       <th style="width:110px;">Unit Price (EUR)</th>
-      <th style="width:120px;">Total (EGP)</th>
+      <th style="width:120px;">Total (EUR)</th>
     </tr>
   </thead>
   <tbody>
@@ -408,8 +414,8 @@
       <td>{{ row.sa_article_no or "—" }}</td>
       <td>{{ row.accessory_name or row.item_code or "—" }}</td>
       <td class="num">{{ row.qty | int }}</td>
-      <td class="num">{{ frappe.format(row.unit_price_eur or 0, {"fieldtype": "Currency", "precision": 2}) }}</td>
-      <td class="num"><strong>{{ frappe.format(row.total_price_egp or 0, {"fieldtype": "Currency", "precision": 2}) }}</strong></td>
+      <td class="num">{{ "{:,.2f}".format(row.unit_price_eur or 0) }}</td>
+      <td class="num"><strong>{{ "{:,.2f}".format(row.total_price_eur or 0) }}</strong></td>
     </tr>
     {%- endfor -%}
   </tbody>
@@ -423,10 +429,12 @@
   <div class="sa-summary-box">
     <h4>Price Summary</h4>
     <table>
+      {%- if doc.sa_total_cif_eur %}
       <tr>
         <td>Total CIF (EUR)</td>
-        <td>EUR {{ "%.2f"|format(doc.sa_total_cif_eur or 0) }}</td>
+        <td>EUR {{ "{:,.2f}".format(doc.sa_total_cif_eur) }}</td>
       </tr>
+      {%- endif %}
       <tr>
         <td>Customs Duty</td>
         <td>{{ "%.1f"|format(doc.sa_default_customs or 0) }}%</td>
@@ -440,8 +448,8 @@
         <td>1 EUR = {{ "%.2f"|format(doc.sa_eur_egp_rate or 0) }} EGP</td>
       </tr>
       <tr class="total-row">
-        <td>Grand Total (EGP)</td>
-        <td>EGP {{ "%.2f"|format(doc.sa_grand_total_egp or 0) }}</td>
+        <td>Grand Total (EUR)</td>
+        <td>EUR {{ "{:,.2f}".format(doc.sa_grand_total_eur or 0) }}</td>
       </tr>
     </table>
   </div>
@@ -575,7 +583,7 @@
         </tr>
         <tr>
           <td class="center">13</td>
-          <td>DDP Cost (EGP)</td>
+          <td>DDP Cost (EUR)</td>
           <td class="num">{{ "%.2f"|format(row.ddp_cost or 0) }}</td>
           <td class="center">Y</td>
         </tr>
@@ -587,14 +595,14 @@
         </tr>
         <tr>
           <td class="center">15</td>
-          <td>Total Price (EGP)</td>
-          <td class="num">{{ "%.2f"|format(row.total_price_egp or 0) }}</td>
+          <td>Amount (EUR)</td>
+          <td class="num">{{ "%.2f"|format(row.amount or 0) }}</td>
           <td class="center">AB</td>
         </tr>
         <tr>
           <td class="center">16</td>
-          <td>Unit Price (EGP)</td>
-          <td class="num"><strong>{{ "%.2f"|format(row.unit_price_egp or 0) }}</strong></td>
+          <td>Rate (EUR)</td>
+          <td class="num"><strong>{{ "%.2f"|format(row.rate or 0) }}</strong></td>
           <td class="center">AA</td>
         </tr>
       </tbody>
@@ -605,8 +613,7 @@
   <div style="margin-top: 20px; padding: 10px; background: #fff5f5; border: 1px solid #e53e3e; border-radius: 4px;">
     <p style="font-size: 8pt; font-weight: 700;">Summary</p>
     <p style="font-size: 8pt;">Total CIF (EUR): EUR {{ "%.2f"|format(doc.sa_total_cif_eur or 0) }}</p>
-    <p style="font-size: 8pt;">Grand Total (EGP): EGP {{ "%.2f"|format(doc.sa_grand_total_egp or 0) }}</p>
-    <p style="font-size: 8pt;">Effective Margin: {{ "%.2f"|format(doc.sa_effective_margin or 0) }}%</p>
+    <p style="font-size: 8pt;">Grand Total (EUR): EUR {{ "{:,.2f}".format(doc.sa_grand_total_eur or 0) }}</p>
   </div>
 </div>
 {%- endif -%}

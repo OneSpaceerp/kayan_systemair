@@ -4,19 +4,22 @@
  "doctype": "DocType",
  "document_type": "Document",
  "field_order": [
-  "item_code",
-  "item_name",
   "sa_sn",
-  "location",
   "reference",
+  "origin",
   "fan_type",
   "speed_type",
   "smoke_rating",
-  "origin",
-  "sa_article_no",
+  "item_code",
+  "item_name",
   "airflow_ls",
   "esp_pa",
   "qty",
+  "rate",
+  "amount",
+  "section_pricing",
+  "location",
+  "sa_article_no",
   "germany_list_price",
   "malaysia_list_price",
   "ex_price",
@@ -25,7 +28,6 @@
   "customs_rate",
   "margin_percent",
   "approx_weight_kg",
-  "section_pricing",
   "accessories_cost_eur",
   "basic_ex_price",
   "shipping_cost",
@@ -33,11 +35,49 @@
   "cif",
   "ddp_cost",
   "unit_price_eur",
-  "total_price_eur",
-  "rate",
-  "amount"
+  "total_price_eur"
  ],
  "fields": [
+  {
+   "fieldname": "sa_sn",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Fan Ref. (SN)"
+  },
+  {
+   "fieldname": "reference",
+   "fieldtype": "Data",
+   "label": "Reference",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "origin",
+   "fieldtype": "Select",
+   "label": "Origin",
+   "options": "\nChina\nSweden\nGermany\nMalaysia\nItaly\nUAE\nSlovenia\nEgypt\nTurkey\nUkraine",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fan_type",
+   "fieldtype": "Select",
+   "label": "Fan Type",
+   "options": "\nAxial Inline\nCentrifugal Inline\nInline Fan\nWall Mounted\nFan Section\nAxial Roof Top\nCentrifugal Roof Top\nInduction Jet Fan\nImpulse Jet Fan\nBelt Driven Box fan\nCentrifugal Box Fan\nCentrifugal Fan\nAccessories\nPlanum Fan\nSISW Fan\nHood Fan",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "speed_type",
+   "fieldtype": "Select",
+   "label": "Speed",
+   "options": "\nVibrable\nSingle\nDouble",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "smoke_rating",
+   "fieldtype": "Link",
+   "label": "Smoke Rating",
+   "options": "SystemAir Smoke Rating",
+   "in_list_view": 1
+  },
   {
    "fieldname": "item_code",
    "fieldtype": "Link",
@@ -51,63 +91,19 @@
    "fieldname": "item_name",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Model Description",
-   "read_only": 1
-  },
-  {
-   "fieldname": "sa_sn",
-   "fieldtype": "Data",
-   "in_list_view": 1,
-   "label": "Fan Ref. (SN)"
-  },
-  {
-   "fieldname": "location",
-   "fieldtype": "Data",
-   "label": "Location / Tag"
-  },
-  {
-   "fieldname": "reference",
-   "fieldtype": "Data",
-   "label": "Reference"
-  },
-  {
-   "fieldname": "fan_type",
-   "fieldtype": "Select",
-   "label": "Fan Type",
-   "options": "\nAxial Inline\nCentrifugal Inline\nInline Fan\nWall Mounted\nFan Section\nAxial Roof Top\nCentrifugal Roof Top\nInduction Jet Fan\nImpulse Jet Fan\nBelt Driven Box fan\nCentrifugal Box Fan\nCentrifugal Fan\nAccessories\nPlanum Fan\nSISW Fan\nHood Fan"
-  },
-  {
-   "fieldname": "speed_type",
-   "fieldtype": "Select",
-   "label": "Speed",
-   "options": "\nVibrable\nSingle\nDouble"
-  },
-  {
-   "fieldname": "smoke_rating",
-   "fieldtype": "Link",
-   "label": "Smoke Rating",
-   "options": "SystemAir Smoke Rating"
-  },
-  {
-   "fieldname": "origin",
-   "fieldtype": "Select",
-   "label": "Origin",
-   "options": "\nChina\nSweden\nGermany\nMalaysia\nItaly\nUAE\nSlovenia\nEgypt\nTurkey\nUkraine"
-  },
-  {
-   "fieldname": "sa_article_no",
-   "fieldtype": "Data",
-   "label": "Article No."
+   "label": "Model Description"
   },
   {
    "fieldname": "airflow_ls",
    "fieldtype": "Data",
-   "label": "Airflow"
+   "label": "Airflow",
+   "in_list_view": 1
   },
   {
    "fieldname": "esp_pa",
    "fieldtype": "Data",
-   "label": "ESP"
+   "label": "ESP",
+   "in_list_view": 1
   },
   {
    "fieldname": "qty",
@@ -119,126 +115,12 @@
    "default": "1"
   },
   {
-   "fieldname": "germany_list_price",
-   "fieldtype": "Float",
-   "label": "Germany List Price (EUR)",
-   "precision": "2",
-   "read_only": 1
-  },
-  {
-   "fieldname": "malaysia_list_price",
-   "fieldtype": "Float",
-   "label": "Malaysia List Price (EUR)",
-   "precision": "2",
-   "read_only": 1
-  },
-  {
-   "fieldname": "ex_price",
-   "fieldtype": "Float",
-   "label": "EX Price (EUR)",
-   "precision": "2"
-  },
-  {
-   "fieldname": "supplier_discount",
-   "fieldtype": "Percent",
-   "label": "Supplier Discount %",
-   "precision": "2"
-  },
-  {
-   "fieldname": "additional_discount",
-   "fieldtype": "Percent",
-   "label": "Additional Discount %",
-   "precision": "2"
-  },
-  {
-   "fieldname": "customs_rate",
-   "fieldtype": "Percent",
-   "label": "Customs Duty %",
-   "precision": "2"
-  },
-  {
-   "fieldname": "margin_percent",
-   "fieldtype": "Percent",
-   "in_list_view": 1,
-   "label": "Margin % (MG)",
-   "precision": "2"
-  },
-  {
-   "fieldname": "approx_weight_kg",
-   "fieldtype": "Float",
-   "label": "Approx. Weight (kg)",
-   "precision": "2"
-  },
-  {
-   "fieldname": "section_pricing",
-   "fieldtype": "Section Break",
-   "label": "Pricing Breakdown"
-  },
-  {
-   "fieldname": "accessories_cost_eur",
-   "fieldtype": "Float",
-   "label": "Linked Accessories Cost (EUR)",
-   "precision": "2",
-   "read_only": 1
-  },
-  {
-   "fieldname": "basic_ex_price",
-   "fieldtype": "Float",
-   "label": "Basic EX Price (EUR)",
-   "precision": "4",
-   "read_only": 1
-  },
-  {
-   "fieldname": "shipping_cost",
-   "fieldtype": "Float",
-   "label": "Shipping Cost (EUR)",
-   "precision": "4",
-   "read_only": 1
-  },
-  {
-   "fieldname": "final_ex_price",
-   "fieldtype": "Float",
-   "label": "Final EX Price (EUR)",
-   "precision": "4",
-   "read_only": 1
-  },
-  {
-   "fieldname": "cif",
-   "fieldtype": "Float",
-   "label": "CIF (EUR)",
-   "precision": "4",
-   "read_only": 1
-  },
-  {
-   "fieldname": "ddp_cost",
-   "fieldtype": "Float",
-   "label": "DDP Cost (EUR)",
-   "precision": "2",
-   "read_only": 1
-  },
-  {
-   "fieldname": "unit_price_eur",
-   "fieldtype": "Float",
-   "in_list_view": 1,
-   "label": "Unit Price (EUR)",
-   "precision": "2",
-   "read_only": 1
-  },
-  {
-   "fieldname": "total_price_eur",
-   "fieldtype": "Float",
-   "in_list_view": 1,
-   "label": "Total Price (EUR)",
-   "precision": "2",
-   "read_only": 1
-  },
-  {
    "fieldname": "rate",
    "fieldtype": "Currency",
    "label": "Rate",
    "options": "currency",
    "precision": "2",
-   "read_only": 1
+   "in_list_view": 1
   },
   {
    "fieldname": "amount",
@@ -246,13 +128,153 @@
    "label": "Amount",
    "options": "currency",
    "precision": "2",
-   "read_only": 1
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section_pricing",
+   "fieldtype": "Section Break",
+   "label": "Other Details (not used)",
+   "hidden": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Data",
+   "label": "Location / Tag",
+   "hidden": 1
+  },
+  {
+   "fieldname": "sa_article_no",
+   "fieldtype": "Data",
+   "label": "Article No.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "germany_list_price",
+   "fieldtype": "Float",
+   "label": "Germany List Price (EUR)",
+   "precision": "2",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "malaysia_list_price",
+   "fieldtype": "Float",
+   "label": "Malaysia List Price (EUR)",
+   "precision": "2",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "ex_price",
+   "fieldtype": "Float",
+   "label": "EX Price (EUR)",
+   "precision": "2",
+   "hidden": 1
+  },
+  {
+   "fieldname": "supplier_discount",
+   "fieldtype": "Percent",
+   "label": "Supplier Discount %",
+   "precision": "2",
+   "hidden": 1
+  },
+  {
+   "fieldname": "additional_discount",
+   "fieldtype": "Percent",
+   "label": "Additional Discount %",
+   "precision": "2",
+   "hidden": 1
+  },
+  {
+   "fieldname": "customs_rate",
+   "fieldtype": "Percent",
+   "label": "Customs Duty %",
+   "precision": "2",
+   "hidden": 1
+  },
+  {
+   "fieldname": "margin_percent",
+   "fieldtype": "Percent",
+   "label": "Margin % (MG)",
+   "precision": "2",
+   "hidden": 1
+  },
+  {
+   "fieldname": "approx_weight_kg",
+   "fieldtype": "Float",
+   "label": "Approx. Weight (kg)",
+   "precision": "2",
+   "hidden": 1
+  },
+  {
+   "fieldname": "accessories_cost_eur",
+   "fieldtype": "Float",
+   "label": "Linked Accessories Cost (EUR)",
+   "precision": "2",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "basic_ex_price",
+   "fieldtype": "Float",
+   "label": "Basic EX Price (EUR)",
+   "precision": "4",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "shipping_cost",
+   "fieldtype": "Float",
+   "label": "Shipping Cost (EUR)",
+   "precision": "4",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "final_ex_price",
+   "fieldtype": "Float",
+   "label": "Final EX Price (EUR)",
+   "precision": "4",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "cif",
+   "fieldtype": "Float",
+   "label": "CIF (EUR)",
+   "precision": "4",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "ddp_cost",
+   "fieldtype": "Float",
+   "label": "DDP Cost (EUR)",
+   "precision": "2",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "unit_price_eur",
+   "fieldtype": "Float",
+   "label": "Unit Price (EUR)",
+   "precision": "2",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "total_price_eur",
+   "fieldtype": "Float",
+   "label": "Total Price (EUR)",
+   "precision": "2",
+   "read_only": 1,
+   "hidden": 1
   }
  ],
  "editable_grid": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-10-31 12:00:00.000000",
+ "modified": "2026-12-19 18:30:00.000000",
  "modified_by": "Administrator",
  "module": "Kayan Systemair",
  "name": "SystemAir Quotation Item",
