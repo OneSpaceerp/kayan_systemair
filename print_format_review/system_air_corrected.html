@@ -1,0 +1,494 @@
+<style>
+    /* Safe layout bounding box */
+    .print-format, .print-format * {
+        box-sizing: border-box;
+    }
+    
+    @page {
+        size: A4 portrait;
+        margin: 14mm 12mm 18mm 12mm !important;
+    }
+    
+    .print-format {
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+        color: #2b2b2b;
+        font-size: 12px;
+        line-height: 1.5;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 5px 20px !important;
+        margin: 0px !important;
+    }
+    
+    /* Typography & Corporate Accent Colors */
+    .text-primary-color { color: #9E0B0E; }
+    .text-accent-color { color: #D61A1A; }
+    
+    /* Full-width Heading Bar */
+    .document-heading-bar {
+        border-bottom: 3px solid #9E0B0E;
+        padding-bottom: 8px;
+        margin-top: -25px !important;
+        margin-bottom: 25px;
+        width: 100%;
+    }
+    .document-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: #9E0B0E;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        text-align: right !important;
+    }
+    .document-id {
+        font-size: 14px;
+        font-weight: 600;
+        text-align: right !important;
+        color: #555555;
+        margin-top: 3px;
+    }
+
+    /* Edge-to-Edge Metadata Tables */
+    .meta-table {
+        width: 100% !important;
+        margin-bottom: 22px;
+        border-collapse: collapse;
+    }
+    .meta-table td {
+        padding: 4px 0px;
+        vertical-align: top;
+        font-size: 12px;
+    }
+    .meta-label {
+        font-weight: 600;
+        color: #9E0B0E;
+        width: 35%;
+        white-space: nowrap;
+    }
+
+    /* Dynamic Grid Table */
+    .items-table {
+        width: 100% !important;
+        border-collapse: collapse;
+        margin-top: 10px;
+        margin-bottom: 25px;
+    }
+    .items-table th {
+        background-color: #f8f9fa;
+        color: #444444;
+        font-weight: 600;
+        padding: 8px 6px;
+        font-size: 11px;
+        border: 1px solid #e2e2e2;
+        text-align: center;
+        text-transform: uppercase;
+        vertical-align: middle;
+    }
+    .items-table td {
+        padding: 8px 6px;
+        border: 1px solid #e2e2e2;
+        vertical-align: middle;
+        color: #333333;
+        font-size: 11px;
+    }
+    
+    .text-right { text-align: right !important; }
+    .text-center { text-align: center !important; }
+    .text-left { text-align: left !important; }
+    .font-weight-bold { font-weight: 600; }
+
+    /* Financial Blocks Extended Setup */
+    .summary-container {
+        width: 100% !important;
+        margin-top: 15px;
+        display: block;
+        page-break-inside: avoid;
+    }
+    
+    .words-wrapper {
+        width: 48%;
+        float: left;
+        margin-top: 8px;
+    }
+    .words-label {
+        font-size: 11px;
+        color: #777777;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+    .words-pill {
+        background-color: #f4f5f7;
+        padding: 10px 14px;
+        border-radius: 5px;
+        font-weight: 500;
+        font-size: 11px;
+        color: #222222;
+        text-transform: uppercase;
+        display: inline-block;
+        width: 100%;
+        line-height: 1.4;
+    }
+
+    .totals-wrapper {
+        width: 48%;
+        float: right;
+    }
+    .totals-table {
+        width: 100% !important;
+        border-collapse: collapse;
+    }
+    .totals-table td {
+        padding: 7px 10px;
+        border-bottom: 1px solid #eeeeee;
+        font-size: 12px;
+    }
+    .totals-table td:first-child {
+        text-align: right;
+        color: #666666;
+        padding-right: 20px;
+    }
+    .totals-table td:last-child {
+        text-align: right;
+        width: 45%;
+    }
+    .totals-table tr.grand-total-row td {
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #000000;
+        border-top: 1px solid #cccccc;
+        border-bottom: none !important;
+    }
+
+    .clearfix {
+        clear: both;
+    }
+
+    /* Terms & Sign-off Section */
+    .plain-terms-section {
+        margin-top: 25px;
+        text-align: left !important;
+        width: 100%;
+        page-break-inside: avoid;
+        font-size: 11.5px;
+        color: #000000;
+    }
+    .plain-terms-section p, .plain-terms-section span, .plain-terms-section div {
+        font-size: 11.5px !important;
+    }
+    .plain-terms-section p {
+        margin: 2px 0;
+    }
+    
+    .signoff-container {
+        margin-top: 25px;
+        page-break-inside: avoid;
+        font-size: 11.5px;
+    }
+    .signoff-name {
+        color: #9E0B0E;
+        font-weight: 700;
+        font-size: 12.5px;
+        margin-top: 3px;
+    }
+    .signoff-role {
+        font-size: 11px;
+        color: #555555;
+    }
+
+    #footer-html {
+        width: 100%;
+        padding: 0 20px;
+    }
+</style>
+
+{# Detect custom SystemAir items table or standard items #}
+{% set quotation_items = doc.sa_items if (doc.sa_items and doc.sa_items|length > 0) else doc.items %}
+{% set accessories_list = doc.sa_accessories if (doc.sa_accessories and doc.sa_accessories|length > 0) else (doc.systemair_accessories if (doc.systemair_accessories and doc.systemair_accessories|length > 0) else []) %}
+
+{% set curr = '€' if (doc.currency == 'EUR' or not doc.currency) else doc.currency %}
+
+{# Dynamic Column Scanner #}
+{% set ns = namespace(
+    has_ref=false,
+    has_origin=false,
+    has_fan_type=false,
+    has_speed=false,
+    has_smoke=false,
+    has_flow=false,
+    has_esp=false,
+    flow_unit=doc.sa_flow_unit or "",
+    esp_unit=doc.sa_esp_unit or ""
+) %}
+
+{% for item in quotation_items %}
+    {% if item.reference and item.reference|string|trim != '' %}{% set ns.has_ref = true %}{% endif %}
+    {% if item.origin and item.origin|string|trim != '' %}{% set ns.has_origin = true %}{% endif %}
+    {% if item.fan_type and item.fan_type|string|trim != '' %}{% set ns.has_fan_type = true %}{% endif %}
+    {% if (item.speed_type and item.speed_type|string|trim != '') or (item.speed and item.speed|string|trim != '') %}{% set ns.has_speed = true %}{% endif %}
+    {% if item.smoke_rating and item.smoke_rating|string|trim != '' %}{% set ns.has_smoke = true %}{% endif %}
+    {% if item.airflow_ls or item.flow_cfm or item.flow %}{% set ns.has_flow = true %}{% endif %}
+    {% if item.esp_pa or item.esp or item.esp_in_wg or item.pressure %}{% set ns.has_esp = true %}{% endif %}
+    {% if item.airflow_unit and not ns.flow_unit %}{% set ns.flow_unit = item.airflow_unit %}{% endif %}
+    {% if item.esp_unit and not ns.esp_unit %}{% set ns.esp_unit = item.esp_unit %}{% endif %}
+{% endfor %}
+
+{# Filter unlinked accessories for separate table #}
+{% set unlinked_ns = namespace(items=[]) %}
+{% for acc in accessories_list %}
+    {% set acc_link = (acc.linked_fan_sn or '')|string|trim|lower %}
+    {% set is_linked = namespace(matched=false) %}
+    {% if acc_link %}
+        {% for it in quotation_items %}
+            {% set it_sn = (it.sa_sn or it.fan_ref or '')|string|trim|lower %}
+            {% if it_sn and it_sn == acc_link %}
+                {% set is_linked.matched = true %}
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+    {% if not is_linked.matched %}
+        {% set unlinked_ns.items = unlinked_ns.items + [acc] %}
+    {% endif %}
+{% endfor %}
+
+{% set project_val = "" %}
+{% if doc.project %}
+    {% set project_val = frappe.db.get_value("Project", doc.project, "project_name") or doc.project %}
+{% elif doc.project_name %}
+    {% set project_val = doc.project_name %}
+{% endif %}
+
+<div class="print-format">
+    {% if letter_head %}
+    <div class="letter-head-container" style="width: 100%;">
+        {{ letter_head }}
+    </div>
+    {% endif %}
+
+    <div class="document-heading-bar">
+        <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+                <td style="text-align: right; padding: 0;">
+                    <div class="document-title">Quotation</div>
+                    <div class="document-id">{{ doc.name }}</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <table class="meta-table">
+        <tr>
+            <td style="width: 54%; padding-right: 4%; max-width: 54%;">
+                <table style="width: 100%;">
+                    {% if doc.customer_name or doc.customer %}
+                    <tr>
+                        <td class="meta-label">Customer Name:</td>
+                        <td><strong>{{ doc.customer_name or doc.customer }}</strong></td>
+                    </tr>
+                    {% endif %}
+                    {% if project_val %}
+                    <tr>
+                        <td class="meta-label">Project Name:</td>
+                        <td>{{ project_val }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </td>
+            <td style="width: 42%; padding-left: 4%;">
+                <table style="width: 100%;">
+                    {% if doc.transaction_date %}
+                    <tr>
+                        <td class="meta-label">Date:</td>
+                        <td>{{ doc.get_formatted("transaction_date") }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if doc.valid_till %}
+                    <tr>
+                        <td class="meta-label">Valid Till:</td>
+                        <td>{{ doc.get_formatted("valid_till") }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th style="width: 5%;" class="text-center">SN</th>
+                {% if ns.has_ref %}<th style="width: 8%;" class="text-center">Reference</th>{% endif %}
+                {% if ns.has_origin %}<th style="width: 8%;" class="text-center">Origin</th>{% endif %}
+                {% if ns.has_fan_type %}<th style="width: 10%;" class="text-center">Fan Type</th>{% endif %}
+                {% if ns.has_speed %}<th style="width: 7%;" class="text-center">Speed</th>{% endif %}
+                {% if ns.has_smoke %}<th style="width: 9%;" class="text-center">Smoke Rating</th>{% endif %}
+                <th class="text-left" style="padding-left: 8px;">Item</th>
+                {% if ns.has_flow %}<th style="width: 9%;" class="text-center">Flow {{ ns.flow_unit or 'CFM' }}</th>{% endif %}
+                {% if ns.has_esp %}<th style="width: 8%;" class="text-center">ESP {{ ns.esp_unit or 'in.wg' }}</th>{% endif %}
+                <th style="width: 6%;" class="text-center">Qty.</th>
+                <th style="width: 12%;" class="text-right">Unit Price {{ curr }}</th>
+                <th style="width: 13%;" class="text-right">Total Price {{ curr }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in quotation_items %}
+                {% set item_sn = (item.sa_sn or item.fan_ref or '')|string|trim|lower %}
+                
+                {# Rate and Amount exactly as entered on the row #}
+                {% set row_unit_price = (item.rate or 0.0)|float %}
+                {% set row_total_price = (item.amount or 0.0)|float %}
+                
+                {# Linked accessories: names only, their cost is already inside the fan Amount #}
+                {% set item_acc_ns = namespace(names=[]) %}
+                {% if item_sn %}
+                    {% for acc in accessories_list %}
+                        {% if (acc.linked_fan_sn|string|trim|lower) == item_sn %}
+                            {% set acc_title = acc.accessory_name or acc.item_code or acc.item or '' %}
+                            {% if acc_title and acc_title not in item_acc_ns.names %}
+                                {% set item_acc_ns.names = item_acc_ns.names + [acc_title] %}
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+
+            <tr>
+                <td class="text-center">{{ item.sa_sn or item.location or item.fan_ref or item.idx }}</td>
+                {% if ns.has_ref %}<td class="text-center">{{ item.reference or '' }}</td>{% endif %}
+                {% if ns.has_origin %}<td class="text-center">{{ item.origin or '' }}</td>{% endif %}
+                {% if ns.has_fan_type %}<td class="text-center">{{ item.fan_type or '' }}</td>{% endif %}
+                {% if ns.has_speed %}<td class="text-center">{{ item.speed_type or item.speed or '' }}</td>{% endif %}
+                {% if ns.has_smoke %}<td class="text-center">{{ item.smoke_rating or '' }}</td>{% endif %}
+                <td class="text-left" style="padding-left: 8px;">
+                    <strong>{{ item.item_name or item.item_code }}</strong>
+                    {% for acc_name in item_acc_ns.names %}
+                        {% if acc_name|lower not in (item.item_name or item.item_code or '')|lower %}
+                            <span style="font-weight: 600;"> + {{ acc_name }}</span>
+                        {% endif %}
+                    {% endfor %}
+                    {% if item.description and item.description != (item.item_name or item.item_code) %}
+                        <div style="color: #666; font-size: 10px;">{{ item.description }}</div>
+                    {% endif %}
+                </td>
+                {% if ns.has_flow %}
+                <td class="text-center">
+                    {{ item.airflow_ls or item.flow_cfm or item.flow or '' }}
+                </td>
+                {% endif %}
+                {% if ns.has_esp %}
+                <td class="text-center">
+                    {{ item.esp_pa or item.esp or item.esp_in_wg or item.pressure or '' }}
+                </td>
+                {% endif %}
+                <td class="text-center font-weight-bold">
+                    {{ item.qty|int if (item.qty and item.qty % 1 == 0) else (item.qty or '') }}
+                </td>
+                <td class="text-right">
+                    {{ curr }} {{ "{:,.2f}".format(row_unit_price) }}
+                </td>
+                <td class="text-right font-weight-bold">
+                    {{ curr }} {{ "{:,.2f}".format(row_total_price) }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {# Standalone Unlinked Accessories Table #}
+    {% if unlinked_ns.items|length > 0 %}
+    <div style="font-weight: 700; color: #9E0B0E; font-size: 12px; margin-bottom: 6px;">SystemAir Accessories</div>
+    <table class="items-table" style="margin-top: 0px;">
+        <thead>
+            <tr>
+                <th style="width: 5%;">No</th>
+                <th style="width: 15%;">Item</th>
+                <th style="width: 45%; text-align: left; padding-left: 8px;">Accessory Name</th>
+                <th style="width: 8%;">Qty</th>
+                <th style="width: 13%; text-align: right;">Unit Price {{ curr }}</th>
+                <th style="width: 14%; text-align: right;">Total Price {{ curr }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for acc in unlinked_ns.items %}
+                {% set acc_q = (acc.qty if acc.qty else 1)|float %}
+                {% set acc_unit_p = (acc.unit_price_eur if (acc.unit_price_eur is defined and acc.unit_price_eur) else (acc.unit_price or 0.0))|float %}
+                {% set acc_tot_p = (acc.total_price_eur if (acc.total_price_eur is defined and acc.total_price_eur) else (acc.total_price or (acc_unit_p * acc_q)))|float %}
+            <tr>
+                <td class="text-center">{{ loop.index }}</td>
+                <td class="text-center">{{ acc.item_code or acc.item or '' }}</td>
+                <td class="text-left" style="padding-left: 8px;">{{ acc.accessory_name or acc.description or '' }}</td>
+                <td class="text-center">{{ acc.qty|int if (acc.qty and acc.qty % 1 == 0) else (acc.qty or '') }}</td>
+                <td class="text-right">{{ curr }} {{ "{:,.2f}".format(acc_unit_p) }}</td>
+                <td class="text-right font-weight-bold">{{ curr }} {{ "{:,.2f}".format(acc_tot_p) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    {# Summary & Financials directly bound to ERPNext's document figures #}
+    <div class="summary-container">
+        <div class="words-wrapper">
+            <div class="words-label">Total in words</div>
+            <div class="words-pill">
+                {{ doc.in_words or '' }}
+            </div>
+        </div>
+        
+        <div class="totals-wrapper">
+            <table class="totals-table">
+                <tr>
+                    <td>Sub Total:</td>
+                    <td>{{ doc.get_formatted("net_total") }}</td>
+                </tr>
+                {% if doc.discount_amount and doc.discount_amount > 0 %}
+                <tr>
+                    <td>Discount:</td>
+                    <td>{{ doc.get_formatted("discount_amount") }}</td>
+                </tr>
+                {% endif %}
+                {% for tax in doc.taxes %}
+                    {% if tax.tax_amount and tax.tax_amount > 0 %}
+                    <tr>
+                        <td>{{ tax.description or tax.account_head }}{% if tax.rate and '%' not in (tax.description or '') %} ({{ tax.rate|int if tax.rate % 1 == 0 else tax.rate }}%){% endif %}:</td>
+                        <td>{{ tax.get_formatted("tax_amount", doc) }}</td>
+                    </tr>
+                    {% endif %}
+                {% endfor %}
+                {% if doc.advance_amount and doc.advance_amount > 0 %}
+                <tr>
+                    <td>Advance Paid:</td>
+                    <td>{{ doc.get_formatted("advance_amount") }}</td>
+                </tr>
+                {% endif %}
+                <tr class="grand-total-row">
+                    <td>Grand Total:</td>
+                    <td>{{ doc.get_formatted("grand_total") }}</td>
+                </tr>
+            </table>
+        </div>
+        <div class="clearfix"></div>
+    </div>
+
+    {% if doc.terms and doc.terms.strip() %}
+    <div class="plain-terms-section">
+        {{ doc.terms }}
+    </div>
+    {% endif %}
+
+    {% if doc.sales_engineer %}
+    <div class="signoff-container">
+        <div>Best Regards,</div>
+        <div class="signoff-name">
+            {{ frappe.db.get_value("User", doc.sales_engineer, "full_name") or doc.sales_engineer }}
+        </div>
+        <div class="signoff-role">Sales Engineer</div>
+    </div>
+    {% endif %}
+
+    <div id="footer-html">
+        {% if footer %}
+        <div class="print-footer-container" style="width: 100%;">
+            {{ footer }}
+        </div>
+        {% endif %}
+    </div>
+</div>
