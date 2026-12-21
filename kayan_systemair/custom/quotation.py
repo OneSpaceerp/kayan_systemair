@@ -132,6 +132,12 @@ def before_save(doc, method=None):
     # Quotation/Items mandatory fields that may be set on this site.
     doc.flags.ignore_mandatory = True
 
+    # ignore_mandatory skips Incoterm's reqd, so SA quotations check it here.
+    if not doc.get("incoterm"):
+        frappe.throw(_("Incoterm is required for SystemAir quotations"))
+
+    _set_cost_currency(doc)
+
     # currency/conversion_rate already set in before_validate; re-apply defensively
     doc.currency = "EUR"
     _ensure_eur_egp_rate(doc)
@@ -143,6 +149,16 @@ def before_save(doc, method=None):
     _compute_quotation_totals(doc)
     _sync_to_standard_items(doc)
     _refresh_standard_totals(doc)
+
+
+def _set_cost_currency(doc):
+    """Fill an empty cost_currency on SA rows (rows saved before the field
+    existed). The currency itself is kept only as the field's default in
+    the SystemAir Quotation Item doctype."""
+    default = frappe.get_meta("SystemAir Quotation Item").get_field("cost_currency").default
+    for row in doc.get("sa_items") or []:
+        if not row.get("cost_currency"):
+            row.cost_currency = default
 
 
 def on_submit(doc, method=None):

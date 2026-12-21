@@ -8,5 +8,15 @@
   "property": "hidden",
   "value": "0",
   "property_type": "Check"
+ },
+ {
+  "doctype": "Property Setter",
+  "name": "Quotation-incoterm-mandatory_depends_on",
+  "doctype_or_field": "DocField",
+  "doc_type": "Quotation",
+  "field_name": "incoterm",
+  "property": "mandatory_depends_on",
+  "value": "eval:doc.is_systemair_quotation==1",
+  "property_type": "Data"
  }
 ]

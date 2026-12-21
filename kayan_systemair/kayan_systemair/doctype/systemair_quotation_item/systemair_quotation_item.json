@@ -17,6 +17,10 @@
   "qty",
   "rate",
   "amount",
+  "cost_ddp",
+  "cost_exw",
+  "cost_cif",
+  "cost_currency",
   "section_pricing",
   "location",
   "sa_article_no",
@@ -129,6 +133,39 @@
    "options": "currency",
    "precision": "2",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_ddp",
+   "fieldtype": "Currency",
+   "label": "Cost DDP",
+   "options": "cost_currency",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_exw",
+   "fieldtype": "Currency",
+   "label": "Cost EXW",
+   "options": "cost_currency",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_cif",
+   "fieldtype": "Currency",
+   "label": "Cost CIF",
+   "options": "cost_currency",
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_currency",
+   "fieldtype": "Link",
+   "label": "Cost Currency",
+   "options": "Currency",
+   "default": "EUR",
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "section_pricing",
@@ -274,7 +311,7 @@
  "editable_grid": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-19 18:30:00.000000",
+ "modified": "2026-12-21 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kayan Systemair",
  "name": "SystemAir Quotation Item",

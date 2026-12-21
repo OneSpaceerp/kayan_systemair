@@ -181,7 +181,9 @@
     // Called on refresh AND in the validate event so it runs right before
     // Frappe's client-side mandatory check fires during save.
     // ------------------------------------------------------------------
-    var SA_QTN_FIELDS  = ['stock_availability', 'incoterm', 'signature'];
+    // incoterm is not cleared: it is required for SA quotations
+    // (mandatory_depends_on Property Setter, checked again on the server).
+    var SA_QTN_FIELDS  = ['stock_availability', 'signature'];
     var SA_ITEM_FIELDS = ['origin', 'brand_name', 'scope_of_supply', 'stock_availability'];
 
     function _clear_sa_mandatory(frm) {
