@@ -34,15 +34,15 @@
     line-height: 1.4;
   }
 
-  /* ---- Header ---- */
+  /* ---- Header (matches the "Kayan" Quotation format) ---- */
   .sa-header {
     display: table;
     width: 100%;
     border-bottom: 3px solid #B10304;
-    padding-bottom: 12px;
-    margin-bottom: 14px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
   }
-  .sa-logo, .sa-company-info, .sa-quotation-meta {
+  .sa-logo, .sa-title {
     display: table-cell;
     vertical-align: middle;
   }
@@ -53,79 +53,44 @@
     width: 82px;
     height: 82px;
   }
-  .sa-company-info h1 {
+  .sa-title {
+    text-align: right;
+  }
+  .sa-title h2 {
     font-size: 18pt;
     color: #880807;
     font-weight: 700;
     letter-spacing: 0.5px;
   }
-  .sa-company-info p {
-    font-size: 8pt;
-    color: #555;
-  }
-  .sa-quotation-meta {
-    text-align: right;
-  }
-  .sa-quotation-meta h2 {
-    font-size: 16pt;
-    color: #880807;
-    font-weight: 700;
-    letter-spacing: 1px;
-  }
-  .sa-quotation-meta table {
-    margin-left: auto;
-  }
-  .sa-quotation-meta table td {
-    font-size: 9pt;
-    padding: 2px 4px;
-  }
-  .sa-quotation-meta table td:first-child {
-    color: #666;
-    text-align: right;
-    padding-right: 8px;
-  }
-  .sa-quotation-meta table td:last-child {
+  .sa-title .sa-doc-no {
+    font-size: 10pt;
     font-weight: 600;
+    color: #444;
   }
-
-  /* ---- Customer + Project Info ---- */
-  .sa-info-grid {
+  .sa-fields {
     display: table;
     width: 100%;
-    table-layout: fixed;
-    border-collapse: separate;
-    border-spacing: 0;
-    margin-bottom: 14px;
+    margin-bottom: 8px;
   }
-  .sa-info-gap {
+  .sa-fields-col {
     display: table-cell;
-    width: 16px;
-  }
-  .sa-info-box {
-    display: table-cell;
+    width: 50%;
     vertical-align: top;
-    border: 1px solid #e0e0e0;
-    border-radius: 4px;
-    padding: 10px 14px;
   }
-  .sa-info-box h4 {
-    font-size: 8pt;
-    color: #880807;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-bottom: 1px solid #e0e0e0;
-    padding-bottom: 4px;
-    margin-bottom: 6px;
+  .sa-fields-col.right {
+    text-align: right;
   }
-  .sa-info-box p {
+  .sa-fields-col p {
     font-size: 9pt;
     margin-bottom: 3px;
   }
-  .sa-info-box .label {
+  .sa-fields-col .label {
     color: #666;
     font-size: 8pt;
-    min-width: 80px;
-    display: inline-block;
+  }
+  .sa-header-end {
+    border-bottom: 1px solid #B10304;
+    margin-bottom: 14px;
   }
 
   /* ---- Items Table ---- */
@@ -197,21 +162,25 @@
     text-align: right;
   }
 
-  /* ---- Summary Box ---- */
+  /* ---- Totals (matches the "Kayan" Quotation format) ---- */
+  table.sa-taxes {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 8px;
+  }
+  table.sa-taxes td {
+    font-size: 9pt;
+    padding: 3px 6px;
+    border-bottom: 1px solid #eee;
+  }
+  table.sa-taxes td.num {
+    text-align: right;
+    width: 30%;
+  }
   .sa-summary-box {
     float: right;
     width: 320px;
-    border: 2px solid #B10304;
-    border-radius: 6px;
-    padding: 12px 16px;
     margin-bottom: 14px;
-    background: #FBF3F3;
-  }
-  .sa-summary-box h4 {
-    font-size: 10pt;
-    color: #880807;
-    font-weight: 700;
-    margin-bottom: 8px;
   }
   .sa-summary-box table {
     width: 100%;
@@ -224,7 +193,6 @@
   .sa-summary-box table tr td:last-child {
     text-align: right;
     font-weight: 600;
-    font-family: 'Courier New', monospace;
   }
   .sa-summary-box table tr.total-row td {
     font-size: 11pt;
@@ -232,6 +200,12 @@
     color: #880807;
     border-top: 2px solid #B10304;
     padding-top: 6px;
+  }
+  .sa-in-words {
+    clear: both;
+    text-align: right;
+    font-size: 9pt;
+    margin-bottom: 14px;
   }
   .clearfix::after {
     content: "";
@@ -308,82 +282,54 @@
 <body>
 
 <!-- ================================================================
-     SECTION 1 — HEADER
+     SECTION 1 — HEADER (matches the "Kayan" Quotation format)
      ================================================================ -->
 <div class="sa-header">
   <div class="sa-logo"><img src="/files/Kayan-Logo.png" alt="Kayan"></div>
-  <div class="sa-company-info">
-    <h1>{{ doc.company or "Kayan for Import" }}</h1>
-    {%- if company -%}
-    <p>{{ company.address or "" }}</p>
-    <p>{{ company.phone_no or "" }}{% if company.email %} | {{ company.email }}{% endif %}</p>
-    {%- endif -%}
-    <p style="margin-top:4px; color:#B10304; font-size:8pt;">
-      Authorised SystemAir Representative — Egypt
-    </p>
-  </div>
-  <div class="sa-quotation-meta">
-    <h2>QUOTATION</h2>
-    <table>
-      <tr>
-        <td>Quotation No.:</td>
-        <td>{{ doc.name }}</td>
-      </tr>
-      <tr>
-        <td>Date:</td>
-        <td>{{ frappe.format(doc.transaction_date, {"fieldtype": "Date"}) }}</td>
-      </tr>
-      <tr>
-        <td>Valid Until:</td>
-        <td>{{ frappe.format(
-              frappe.utils.add_days(doc.transaction_date, validity_days),
-              {"fieldtype": "Date"}
-            ) }}
-        </td>
-      </tr>
-      <tr>
-        <td>Exchange Rate:</td>
-        <td>1 EUR = {{ frappe.format(doc.sa_eur_egp_rate or 0, {"fieldtype": "Float", "precision": 2}) }} EGP</td>
-      </tr>
-    </table>
+  <div class="sa-title">
+    <h2>Quotation</h2>
+    <div class="sa-doc-no">{{ doc.name }}</div>
   </div>
 </div>
 
-<!-- ================================================================
-     SECTION 2 — CUSTOMER DETAILS + PROJECT INFO
-     ================================================================ -->
-<div class="sa-info-grid">
-  <!-- Customer -->
-  <div class="sa-info-box">
-    <h4>Customer Details</h4>
-    <p><span class="label">Company:</span> <strong>{{ doc.customer_name or doc.party_name or "—" }}</strong></p>
-    {%- if doc.contact_person -%}
-    <p><span class="label">Attention:</span> {{ doc.contact_person }}</p>
-    {%- endif -%}
-    {%- if doc.contact_email -%}
-    <p><span class="label">Email:</span> {{ doc.contact_email }}</p>
-    {%- endif -%}
-    {%- if doc.contact_mobile -%}
-    <p><span class="label">Mobile:</span> {{ doc.contact_mobile }}</p>
-    {%- endif -%}
-    {%- if doc.customer_address -%}
-    <p><span class="label">Address:</span> {{ doc.customer_address }}</p>
-    {%- endif -%}
+<div class="sa-fields">
+  <div class="sa-fields-col">
+    {%- if doc.get("customer_name") %}
+    <p><span class="label">Customer Name:</span> <strong>{{ doc.get("customer_name") }}</strong></p>
+    {%- endif %}
+    {%- if doc.get("project_name") %}
+    <p><span class="label">Project Name:</span> <strong>{{ doc.get("project_name") }}</strong></p>
+    {%- endif %}
   </div>
-
-  <div class="sa-info-gap"></div>
-
-  <!-- Project -->
-  <div class="sa-info-box">
-    <h4>Project Information</h4>
-    <p><span class="label">Subject:</span> {{ doc.title or doc.name }}</p>
-    {%- if doc.sa_project_ref -%}
-    <p><span class="label">Reference:</span> {{ doc.sa_project_ref }}</p>
-    {%- endif -%}
-    <p><span class="label">Validity:</span> {{ validity_days }} days from date of quotation</p>
-    <p><span class="label">Currency:</span> Prices in EUR (Euro)</p>
+  <div class="sa-fields-col right">
+    {%- if doc.get("transaction_date") %}
+    <p><span class="label">Date:</span> <strong>{{ doc.get_formatted("transaction_date") }}</strong></p>
+    {%- endif %}
+    {%- if doc.get("valid_till") %}
+    <p><span class="label">Valid Till:</span> <strong>{{ doc.get_formatted("valid_till") }}</strong></p>
+    {%- endif %}
   </div>
 </div>
+
+<div class="sa-fields">
+  <div class="sa-fields-col">
+    {%- if doc.get("project_sector") %}
+    <p><span class="label">Project Sector:</span> <strong>{{ doc.get("project_sector") }}</strong></p>
+    {%- endif %}
+    {%- if doc.get("origin") %}
+    <p><span class="label">Origin:</span> <strong>{{ doc.get("origin") }}</strong></p>
+    {%- endif %}
+  </div>
+  <div class="sa-fields-col right">
+    {%- if doc.get("project_section") %}
+    <p><span class="label">Project Section:</span> <strong>{{ doc.get("project_section") }}</strong></p>
+    {%- endif %}
+    {%- if doc.get("lead_time") %}
+    <p><span class="label">Lead Time:</span> <strong>{{ doc.get("lead_time") }}</strong></p>
+    {%- endif %}
+  </div>
+</div>
+<div class="sa-header-end"></div>
 
 <!-- ================================================================
      SECTION 3 — ITEMS TABLE
@@ -459,44 +405,40 @@
 {%- endif -%}
 
 <!-- ================================================================
-     SECTION 5 — SUMMARY BOX
+     SECTION 5 — TOTALS (matches the "Kayan" Quotation format)
      ================================================================ -->
+{%- if doc.taxes %}
+<table class="sa-taxes">
+  {%- for tax in doc.taxes %}
+  <tr>
+    <td>{{ tax.description }}</td>
+    <td class="num">{{ tax.get_formatted("tax_amount", doc) }}</td>
+  </tr>
+  {%- endfor %}
+</table>
+{%- endif %}
+
 <div class="clearfix">
   <div class="sa-summary-box">
-    <h4>Price Summary</h4>
     <table>
-      {%- if doc.sa_total_cif_eur %}
       <tr>
-        <td>Total CIF (EUR)</td>
-        <td>EUR {{ "{:,.2f}".format(doc.sa_total_cif_eur) }}</td>
-      </tr>
-      {%- endif %}
-      <tr>
-        <td>Customs Duty</td>
-        <td>{{ "%.1f"|format(doc.sa_default_customs or 0) }}%</td>
+        <td>Subtotal</td>
+        <td>{{ doc.get_formatted("total") }}</td>
       </tr>
       <tr>
-        <td>VAT ({{ "%.0f"|format(config.vat_rate or 14) }}%)</td>
-        <td>Included</td>
-      </tr>
-      <tr>
-        <td>Exchange Rate</td>
-        <td>1 EUR = {{ "%.2f"|format(doc.sa_eur_egp_rate or 0) }} EGP</td>
+        <td>VAT</td>
+        <td>{{ doc.get_formatted("total_taxes_and_charges") }}</td>
       </tr>
       <tr class="total-row">
-        <td>Grand Total (EUR)</td>
-        <td>EUR {{ "{:,.2f}".format(doc.sa_grand_total_eur or 0) }}</td>
+        <td>Grand Total</td>
+        <td>{{ doc.get_formatted("grand_total") }}</td>
       </tr>
     </table>
   </div>
-  <div style="padding-top: 8px; font-size: 8pt; color: #666;">
-    <p><strong>Notes:</strong></p>
-    <p>• Prices include VAT at {{ "%.0f"|format(config.vat_rate or 14) }}%</p>
-    <p>• Exchange rate: 1 EUR = {{ "%.2f"|format(doc.sa_eur_egp_rate or 0) }} EGP (at time of quotation)</p>
-    <p>• Delivery: Ex-Works SystemAir factory unless otherwise stated</p>
-    <p>• Lead time: Subject to factory confirmation</p>
-  </div>
 </div>
+{%- if doc.in_words %}
+<div class="sa-in-words"><strong>In Words:</strong> {{ doc.in_words }}</div>
+{%- endif %}
 
 <!-- ================================================================
      SECTION 6 — FOOTER
